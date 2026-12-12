@@ -95,14 +95,12 @@ final class PackageVerifierTests: XCTestCase {
         }
     }
 
-    /// Extracts outside `/var` and `/tmp`, which are themselves symlinks to `/private/...`: that is where
-    /// apps live (`/Applications`), and there a filesystem-based symlink check silently accepts dangling links.
     func test_dangling_symlinks_pointing_outside_rejected() throws {
-        let caches = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let realWork = caches.appendingPathComponent("GRU-dangling-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: realWork, withIntermediateDirectories: false)
-        defer { try? FileManager.default.removeItem(at: realWork) }
-        XCTAssertEqual(realWork.resolvingSymlinksInPath().path, realWork.path, "precondition: no symlink above the work folder")
+        // Use the physical temp path so no ancestor is a symlink. Foundation may shorten /private/var to /var.
+        let temporaryWork = try work()
+        let path = try XCTUnwrap(realpath(temporaryWork.path, nil))
+        defer { free(path) }
+        let realWork = URL(fileURLWithPath: String(cString: path), isDirectory: true)
         let targets = [("absolute_missing", "/Users/nonexistent/Library/LaunchAgents/evil.plist"),
                        ("relative_escape_missing", "../../../outside/evil"),
                        ("relative_escape_via_missing_dir", "missing/../../../../evil")]
