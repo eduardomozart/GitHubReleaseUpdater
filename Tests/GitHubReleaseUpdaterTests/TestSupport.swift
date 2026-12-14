@@ -71,7 +71,7 @@ enum Fixture {
         team = sys.argv[2].encode() + b'\\0'
         for name in ('CodeDirectory', 'CodeRequirements-1'):
             path = os.path.join(sys.argv[1], 'Contents/_CodeSignature', name)
-            # Some versions of codesign omit the companion file.
+            # codesign may emit only one CodeDirectory (no alternate slot).
             if name == 'CodeRequirements-1' and not os.path.exists(path):
                 continue
             d = bytearray(open(path, 'rb').read())
